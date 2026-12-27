@@ -1,10 +1,10 @@
 package com.rabbitt.springboot_rabbitmq.config;
 
-import ch.qos.logback.classic.pattern.MessageConverter;
 import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,11 +21,16 @@ public class RabbitMQConfig {
     @Value("${rabbitmq.routing.key}")
     private String routingKey;
 
-    @Value(("${rabbitmq.queue.name-2}"))
-    private String queueName2;
+    @Value("${rabbitmq.queue.json.name}")
+    private String jsonQueue;
+//
+    @Value("${rabbitmq.queue.routing.json.key}")
+    private String jsonRoutingKey;
 
-    @Value("${rabbitmq.routing.key-2}")
-    private String routingKey2;
+    @Bean // spring bean to create an exchange
+    public TopicExchange exchange() {
+        return new TopicExchange(exchangeName);
+    }
 
     // spring bean to create a queue
     @Bean
@@ -34,13 +39,8 @@ public class RabbitMQConfig {
     }
     // spring bean for queue to store json messages
     @Bean
-    public Queue queue2() {
-        return new Queue(queueName2);
-    }
-
-    @Bean // spring bean to create an exchange
-    public TopicExchange exchange() {
-        return new TopicExchange(exchangeName);
+    public Queue jsonQueue() {
+        return new Queue(jsonQueue);
     }
 
     @Bean // binding between queue and exchange using routing key
@@ -50,28 +50,28 @@ public class RabbitMQConfig {
                 .with(routingKey);
     }
 
-    @Bean // binding between jsonqueue and exchange using routing key
+    @Bean // binding between json queue and exchange using routing key
     public Binding jsonBinding() { // same exchange but different routing key and queue
-        return BindingBuilder.bind(queue2())
+        return BindingBuilder
+                .bind(jsonQueue())
                 .to(exchange())
-                .with(routingKey2);
+                .with(jsonRoutingKey);
     }
 
     @Bean
-    public Jackson2JsonMessageConverter messageConverter() {
-        return new Jackson2JsonMessageConverter();
+    public MessageConverter converter() {
+        return new JacksonJsonMessageConverter();
     }
 
     @Bean
     public AmqpTemplate amqpTemplate(ConnectionFactory connectionFactory) {
         RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
-        rabbitTemplate.setMessageConverter(messageConverter());
+        rabbitTemplate.setMessageConverter(converter());
         return rabbitTemplate;
     }
 
-    // spring boot autoconfigure-
+    // springBoot autoconfigure-
     // ConnectionFactory
     // RabbitTemplate
     // RabbitAdmin
-
 }
